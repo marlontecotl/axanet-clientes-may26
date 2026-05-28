@@ -247,3 +247,46 @@ class Cliente:
         o "magic methods". Python los llama automáticamente en situaciones específicas.
         """
         return f"Cliente({self.id}, {self.nombre}, {self.correo})"
+
+    def __eq__(self, other) -> bool:
+        """
+        Define qué significa "==" entre dos Clientes.
+        Sin este método, Python compara por IDENTIDAD (mismo objeto en memoria).
+        Con este método, comparamos por VALOR (mismo ID lógico).
+        Cuándo se ejecuta automáticamente:
+            cliente1 == cliente2      # llama a cliente1.__eq__(cliente2)
+            cliente in lista_clientes # usa __eq__ internamente
+        Args:
+            other: cualquier objeto. Python no garantiza el tipo.
+        Returns:
+            True si ambos son Cliente con el mismo ID, False si no.
+        """
+        # GUARD CLAUSE: si 'other' NO es un Cliente, no son iguales.
+        # isinstance() verifica el tipo. Sin este check, comparar Cliente == "Juan"
+        # daría error porque "Juan" no tiene atributo .id.
+        if not isinstance(other, Cliente):
+            return False
+        # Comparamos solo por ID (no por todos los atributos).
+        # ¿Por qué? Porque el ID es lo que define IDENTIDAD.
+        # Dos clientes con el mismo ID son el mismo cliente lógicamente,
+        # aunque otros atributos estén desactualizados en una copia.
+        return self.id == other.id
+    
+    def __repr__(self) -> str:
+        """
+        Define la representación TÉCNICA del objeto (para debugging).
+        Diferencia con __str__:
+        - __str__ es para HUMANOS (legible, amigable).
+        - __repr__ es para DEVELOPERS (técnico, idealmente "eval-able").
+        Cuándo se ejecuta automáticamente:
+            cliente               # en REPL, Python llama __repr__
+            print([cliente])      # en listas, también __repr__
+            repr(cliente)         # explícitamente
+        Convención:
+        - Ideal: el output debería poder pegarse en código para recrear el objeto.
+        - Aquí: Cliente(id='a1b2c3', nombre='Juan')
+        El !r en f-string llama a repr() del valor.
+        Sin !r: Cliente(id=a1b2c3, ...) — el id parece variable, no string.
+        Con !r: Cliente(id='a1b2c3', ...) — claramente un string.
+        """
+        return f"Cliente(id={self.id!r}, nombre={self.nombre!r})"
