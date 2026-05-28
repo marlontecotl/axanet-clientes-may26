@@ -1,0 +1,93 @@
+# ============================================================================
+# ARCHIVO: .github/workflows/lint.yml
+# QUÉ HACE: Verifica la CALIDAD del código (no su comportamiento).
+# DIFERENCIA CON testing.yml:
+# - testing.yml = ¿el código FUNCIONA? (corre los tests).
+# - lint.yml = ¿el código está BIEN ESCRITO? (estilo, sintaxis).
+# POR QUÉ AMBOS: el código puede pasar tests pero estar feo. O al revés.
+# Las dos verificaciones son independientes y útiles.
+# ============================================================================
+
+name: Code Quality
+
+# Mismos triggers que testing.yml.
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - 'feature/**'
+  pull_request:
+    branches:
+      - main
+      - develop
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+
+    # No usamos matrix porque el lint es independiente de la versión Python.
+    # Las reglas de estilo son las mismas en 3.10 y 3.12. Una sola corrida basta.
+
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+
+      # Python 3.12 (la versión más reciente para mejores herramientas).
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      # ========================================================================
+      # PRIMERA PASADA: errores CRÍTICOS que rompen el código.
+      # Estos SI fallan el workflow (bloquean el PR).
+      # ========================================================================
+      # Desglose de los códigos de error que estamos vigilando:
+      #   E9   = Errores de runtime (ej: indentación inválida que Python no parsea)
+      #   F63  = Comparación inválida (ej: usar 'is' con strings/números)
+      #   F7   = Errores en sintaxis de funciones
+      #   F82  = Uso de nombre que no existe (typo en variable)
+      #
+      # Si flake8 detecta CUALQUIERA de estos, retorna código != 0 y el workflow falla.
+      # Esto IMPIDE que código roto entre a main.
+      - name: Lint con flake8 (errores críticos)
+        run: |
+          flake8 src tests --count --select=E9,F63,F7,F82 --show-source --statistics
+
+      # ========================================================================
+      # SEGUNDA PASADA: warnings de estilo.
+      # NO falla el workflow aunque encuentre cosas.
+      # Solo REPORTA para que el developer las vea y mejore con calma.
+      # ========================================================================
+      # Desglose de flags:
+      #   --count           = mostrar contador total de problemas al final
+      #   --exit-zero       = SIEMPRE retornar código 0 (éxito), aunque haya warnings.
+      #                       Esto es lo que hace que NO falle el workflow.
+      #   --max-line-length=120  = permitir líneas hasta 120 caracteres
+      #                            (PEP 8 oficial dice 79, pero 120 es más realista).
+      #   --statistics      = mostrar resumen por tipo de error
+      - name: Lint con flake8 (estilo - solo warning)
+        run: |
+          flake8 src tests --count --exit-zero --max-line-length=120 --statistics
+
+      - name: Resumen
+        run: echo "✅ Lint completado"
+
+# ============================================================================
+# FILOSOFÍA DE ESTE WORKFLOW:
+# - Errores CRÍTICOS (sintaxis rota, vars undefined) → bloquear el merge.
+# - Errores de ESTILO (línea larga, espacio extra) → reportar, no bloquear.
+#
+# Esto se llama "hard fail vs soft fail":
+# - Hard fail: bloquea el flujo de trabajo del equipo.
+# - Soft fail: avisa pero deja continuar.
+#
+# La decisión depende del equipo: startups suelen ser flexibles, bancos no.
+# ============================================================================
