@@ -49,7 +49,7 @@ control de versiones con GitFlow y CI/CD automatizado con GitHub Actions.
 
 <!-- Bloques de código con ``` y nombre del lenguaje.
      GitHub renderea con sintaxis coloreada automáticamente. -->
-\`\`\`bash
+```bash
 # git clone descarga una copia del repo a tu computadora
 git clone https://github.com/TU_USUARIO/axanet-clientes.git
 
@@ -58,30 +58,30 @@ cd axanet-clientes
 
 # pip install lee requirements.txt e instala todas las librerías
 pip install -r requirements.txt
-\`\`\`
+```
 
 ## Uso
 
-\`\`\`bash
+```bash
 # Ejecutar la aplicación CLI
 # -m indica "ejecutar como módulo"
 # src.app apunta al archivo src/app.py
 python -m src.app
-\`\`\`
+```
 
 ## Tests
 
-\`\`\`bash
+```bash
 # Correr todos los tests en la carpeta tests/
 # -v = verbose (muestra nombre de cada test)
 # --cov=src = mide cobertura de código en src/
 pytest tests/ -v --cov=src
-\`\`\`
+```
 
 ## Estructura del proyecto
 
 <!-- Árbol de directorios. Ayuda a los newcomers a entender la organización. -->
-\`\`\`
+```
 axanet-clientes/
 ├── src/
 │   ├── __init__.py
@@ -96,7 +96,7 @@ axanet-clientes/
 │   └── workflows/        # CI/CD
 ├── requirements.txt
 └── README.md
-\`\`\`
+```
 
 ## GitFlow
 
@@ -107,4 +107,4 @@ axanet-clientes/
 
 ## Autor
 
-[Tu Nombre] — Tecmilenio · Fundamentos de DevOps · 2026
+Marlon Tecotl — Tecmilenio · Fundamentos de DevOps · 2026
