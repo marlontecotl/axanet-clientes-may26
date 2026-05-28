@@ -1,0 +1,94 @@
+# ============================================================================
+# ARCHIVO: .gitignore
+# QUÉ HACE: Le dice a Git qué archivos/carpetas IGNORAR (no versionar).
+# CÓMO FUNCIONA: Cada línea es un patrón. Git ignora todo lo que haga match.
+# Las líneas que empiezan con # son comentarios (Git las ignora).
+# El * es comodín ("cualquier cosa").
+# Una línea con / al final significa "es directorio".
+# ============================================================================
+
+# ----- Python ----------------------------------------------------------------
+# Estos archivos los genera Python automáticamente al ejecutar tu código.
+# NO son parte del proyecto: son cache para acelerar la próxima ejecución.
+
+# __pycache__/ son carpetas que Python crea para guardar bytecode compilado.
+# Aparecen junto a cada archivo .py al ejecutarlo. NO deben ir a Git.
+__pycache__/
+
+# Bytecode compilado: .pyc/.pyo/.pyd son las versiones "compiladas" de tu código.
+# Python las genera y usa, pero las puede regenerar siempre. No al repo.
+*.pyc
+*.pyo
+*.pyd
+
+# Archivos del intérprete Python (raro pero conviene ignorar).
+.Python
+
+# Librerías nativas (compiladas en C).
+*.so
+
+# Paquetes Python empaquetados (cuando publicas una librería).
+*.egg
+*.egg-info/
+
+# Carpetas que se generan cuando empaquetas el proyecto.
+dist/
+build/
+
+# ----- Entornos virtuales ----------------------------------------------------
+# Un "venv" es un Python aislado para tu proyecto, con sus propias librerías.
+# Cada developer tiene SU PROPIO venv local. NO debe ir al repo porque:
+# 1. Pesa MUCHO (cientos de MB)
+# 2. Es específico de tu sistema operativo
+# 3. Se puede recrear con 'pip install -r requirements.txt'
+venv/
+env/
+.venv/
+
+# ----- Testing y cobertura ---------------------------------------------------
+# Pytest deja archivos de cache para acelerar tests subsecuentes.
+# coverage genera reportes de qué líneas testeó.
+.pytest_cache/
+.coverage
+htmlcov/
+*.cover
+.tox/
+
+# ----- IDEs ------------------------------------------------------------------
+# Configuración de tu editor (VS Code, PyCharm, Vim).
+# Son personales: cada developer prefiere distintas configuraciones.
+# Subirlas al repo causa conflictos entre colaboradores.
+.vscode/
+.idea/
+
+# Archivos temporales de Vim.
+*.swp
+*.swo
+
+# ----- Sistemas operativos ---------------------------------------------------
+# El sistema operativo crea archivos invisibles automáticamente.
+# .DS_Store: macOS guarda metadata de carpetas (posición de iconos, etc.).
+# Thumbs.db: Windows guarda miniaturas de imágenes.
+# NADIE quiere ver esto en su repo.
+.DS_Store
+Thumbs.db
+
+# ----- Secretos --------------------------------------------------------------
+# CRÍTICO: si suben secretos a Git, quedan en historial PARA SIEMPRE.
+# Aunque borren el archivo después, queda registrado.
+# Solución: NUNCA pongan secretos en archivos versionados.
+
+# .env contiene variables de entorno (passwords, API keys).
+.env
+
+# Certificados y llaves privadas.
+*.pem
+
+# Credenciales JSON (típico de Google Cloud, AWS, etc.).
+credentials.json
+
+# ----- Datos -----------------------------------------------------------------
+# El archivo de clientes contiene datos reales que NO queremos en GitHub.
+# Cada developer/instalación tiene sus propios clientes.
+# El archivo se genera automáticamente al correr la app.
+data/clientes.json

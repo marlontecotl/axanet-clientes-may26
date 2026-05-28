@@ -1,0 +1,3 @@
+pytest>=7.0.0          # framework de tests (lo usamos en tests/)
+flake8>=6.0.0          # linter de estilo Python (lo usa lint.yml)
+pytest-cov>=4.0.0      # plugin de pytest para medir cobertura de código
