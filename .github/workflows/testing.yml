@@ -1,0 +1,130 @@
+# ============================================================================
+# ARCHIVO: .github/workflows/testing.yml
+# QUÉ HACE: Corre todos los tests automáticamente en cada push y pull request.
+# DÓNDE CORRE: En servidores Linux gratuitos que GitHub nos proporciona.
+# CUÁNDO CORRE: Cada vez que pusheamos código (ver sección 'on:' abajo).
+# RESULTADO VISIBLE: Un check ✅ verde (todo bien) o ❌ rojo (algo falla)
+# en cada commit y PR de GitHub.
+# ============================================================================
+
+# 'name' es el nombre que aparece en la pestaña "Actions" de GitHub.
+# No afecta funcionalidad; solo es para identificarlo visualmente.
+name: Testing
+
+# ============================================================================
+# 'on:' = qué EVENTOS disparan este workflow.
+# Este bloque define las "reglas de activación".
+# ============================================================================
+on:
+# Activar cuando alguien hace 'git push' a estas branches:
+  push:
+    branches:
+      - main      # rama de producción: siempre testeamos antes de release
+      - develop   # rama de desarrollo: testeamos antes de mergear a main
+      - 'feature/**'  # cualquier rama que empiece con "feature/"
+                      # El '**' es comodín. Ejemplos que hacen match:
+                      # feature/login, feature/api/v2, feature/fix-bug
+# Activar también cuando se abre/actualiza un Pull Request:
+  pull_request:
+    branches:
+      - main      # PRs hacia main: bloqueamos merge si tests fallan
+      - develop   # PRs hacia develop: igual
+
+# ============================================================================
+# 'concurrency:' = control para no desperdiciar minutos del free tier.
+# Si haces 5 pushes en 1 minuto, normalmente se ejecutarían 5 workflows.
+# Con este bloque, el workflow viejo se CANCELA cuando llega uno nuevo.
+# ============================================================================
+concurrency:
+# 'group' agrupa workflows. El identificador único es:
+# nombre_del_workflow + branch
+# Así, pushes a la MISMA branch comparten grupo (se cancelan entre sí)
+# pero pushes a branches diferentes NO se cancelan (corren en paralelo).
+  group: ${{ github.workflow }}-${{ github.ref }}
+# 'cancel-in-progress: true' = cuando llega un nuevo workflow del mismo
+# grupo, cancela el que estaba corriendo.
+  cancel-in-progress: true
+
+# ============================================================================
+# 'jobs:' = los trabajos a ejecutar.
+# Por default los jobs corren en PARALELO (todos al mismo tiempo).
+# Para que sean secuenciales se usa 'needs:' (lo veremos en deploy.yml).
+# ============================================================================
+jobs:
+# 'test' es el nombre interno de este job. Puede ser cualquier identificador.
+  test:
+    # 'runs-on:' = qué tipo de máquina virtual usar.
+    # ubuntu-latest es Linux Ubuntu (la más rápida y barata).
+    # Alternativas: windows-latest, macos-latest (más caras).
+    runs-on: ubuntu-latest
+
+    # ========================================================================
+    # 'strategy.matrix' = correr el MISMO job varias veces con
+    # combinaciones distintas. Se llama "matrix testing".
+    # ========================================================================
+    strategy:
+      # 'fail-fast: false' = si una versión falla, las demás SIGUEN corriendo.
+      # Si fuera true (default), todas se cancelarían al primer fallo.
+      # En testing queremos ver TODAS las combinaciones que fallan, no solo una.
+      fail-fast: false
+      matrix:
+        # Por cada valor de esta lista, se crea un job paralelo:
+        #   test (python 3.10)
+        #   test (python 3.11)
+        #   test (python 3.12)
+        # Probar en 3 versiones asegura que tu código no rompe por versión.
+        python-version: ['3.10', '3.11', '3.12']
+
+    # ========================================================================
+    # 'steps:' = los pasos a ejecutar dentro del job.
+    # Cada step puede ser:
+    #   - uses: una "action" pre-construida del marketplace.
+    #   - run:  un comando shell para ejecutar directamente.
+    # ========================================================================
+    steps:
+      # ----- Paso 1: clonar el repo en el runner -----
+      # Sin este paso, la máquina virtual está VACÍA, no tiene tu código.
+      # 'actions/checkout' es la action oficial de GitHub para clonar.
+      # '@v4' es la versión específica (siempre pinear versiones).
+      - name: Checkout código
+        uses: actions/checkout@v4
+
+      # ----- Paso 2: instalar Python -----
+      # 'actions/setup-python' instala la versión que le pidamos.
+      # '${{ matrix.python-version }}' es interpolación: se reemplaza por
+      # el valor actual de la matrix (3.10, luego 3.11, luego 3.12).
+      - name: Configurar Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        # 'with:' pasa parámetros a la action.
+        with:
+          python-version: ${{ matrix.python-version }}
+          # 'cache: pip' es MAGIA: cachea las dependencias de pip.
+          # Primera ejecución: tarda normal (~30s instalando).
+          # Ejecuciones siguientes: instantáneo (~3s con cache hit).
+          # Reduce minutos consumidos en cada workflow.
+          cache: pip
+
+      # ----- Paso 3: instalar las dependencias del proyecto -----
+      # 'run:' ejecuta comandos shell.
+      # El '|' (pipe) permite múltiples líneas en un solo paso.
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      # ----- Paso 4: ejecutar los tests con cobertura -----
+      # 'pytest' = framework de tests.
+      # 'tests/' = carpeta donde buscar tests.
+      # '-v' = verbose (mostrar nombre de cada test, no solo resumen).
+      # '--cov=src' = medir cobertura del código en carpeta src/.
+      # '--cov-report=term' = mostrar el reporte de cobertura en terminal.
+      - name: Correr pytest
+        run: |
+          pytest tests/ -v --cov=src --cov-report=term
+
+      # ----- Paso 5: mensaje final -----
+      # Este paso solo imprime un mensaje. Si llegamos aquí, todo pasó.
+      # Si algún step anterior fallara, este paso NO se ejecutaría
+      # (a menos que tenga 'if: always()').
+      - name: Resumen
+        run: echo "✅ Tests pasaron en Python ${{ matrix.python-version }}"

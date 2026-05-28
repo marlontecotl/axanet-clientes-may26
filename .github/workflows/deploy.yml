@@ -1,0 +1,113 @@
+# ============================================================================
+# ARCHIVO: .github/workflows/deploy.yml
+# QUÉ HACE: Cuando hay merge a main, empaqueta el código y lo "publica".
+# CUÁNDO CORRE: SOLO en push a main (no en feature/, develop, etc.).
+# QUÉ PRODUCE: un "artifact" (archivo ZIP) descargable desde GitHub Actions.
+# EN PRODUCCIÓN REAL: este workflow subiría a un servidor, AWS S3,
+# Docker registry, etc. Aquí solo creamos un paquete.
+# ============================================================================
+
+name: Deploy
+
+# ============================================================================
+# Trigger MUY restrictivo: SOLO push a main.
+# No queremos deploys en cualquier branch experimental.
+# Solo cuando algo llega a main (porque pasó todos los checks) → deploy.
+# ============================================================================
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+# Nombre del job: 'build-and-deploy'. Hace dos cosas juntas.
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      # ====================================================================
+      # CORRER TESTS DE NUEVO antes de empaquetar.
+      # "Defense in depth": múltiples capas de protección.
+      # Aunque los tests YA pasaron en el PR antes del merge, los corremos
+      # una vez más aquí. Por qué:
+      #   - Entre el merge y este momento podría haber pasado algo extraño.
+      #   - Es paranoia razonable: deployamos algo roto = problema grave.
+      #   - Cuesta 30 segundos extras, no afecta el flujo normal.
+      # Si los tests FALLAN aquí, el deploy se detiene (no se crea artifact).
+      # ====================================================================
+      - name: Correr tests (defensa final)
+        run: pytest tests/ -v
+
+      # ====================================================================
+      # EMPAQUETAR el código en una carpeta 'build/'.
+      # Esto simula lo que un instalador profesional haría.
+      # ====================================================================
+      - name: Crear paquete
+        # 'run: |' permite múltiples líneas de shell.
+        run: |
+          # mkdir -p = crear directorio. -p = no fallar si ya existe.
+          mkdir -p build
+
+          # cp -r = copiar recursivamente (incluye subcarpetas).
+          # Copiamos el código fuente, las dependencias, y el README.
+          cp -r src build/
+          cp requirements.txt build/
+          cp README.md build/
+
+          # Crear archivo de versión con timestamp.
+          # $(comando) ejecuta y sustituye con el resultado.
+          # date +%Y%m%d-%H%M%S = fecha en formato YYYYMMDD-HHMMSS
+          # Ej: 20260527-143000 = 27 de mayo de 2026, 14:30:00
+          # > redirige la salida al archivo (sobrescribe si existe).
+          echo "Versión: $(date +%Y%m%d-%H%M%S)" > build/VERSION.txt
+
+      # ====================================================================
+      # SUBIR el paquete como "artifact" de GitHub Actions.
+      # Cualquiera con acceso al repo puede descargarlo desde la UI:
+      #   Actions → este workflow → Artifacts (al final de la página).
+      # ====================================================================
+      - name: Subir artifact
+        uses: actions/upload-artifact@v4
+        with:
+          # 'name' es el nombre del paquete ZIP que verán.
+          # 'github.sha' es el SHA del commit (identificador único de 40 chars).
+          # Así cada deploy queda etiquetado con el commit exacto.
+          # Ej: axanet-clientes-a1b2c3d4e5f6789...
+          name: axanet-clientes-${{ github.sha }}
+
+          # 'path' = qué carpeta empaquetar.
+          path: build/
+
+          # 'retention-days' = cuántos días GitHub guarda el artifact.
+          # 30 días es un buen balance: tiempo para investigar bugs,
+          # pero no para siempre (costaría espacio).
+          retention-days: 30
+
+      # Mensaje final con info útil para los logs.
+      - name: Resumen
+        run: |
+          echo "✅ Deploy completado"
+          echo "Versión: ${{ github.sha }}"
+
+# ============================================================================
+# QUÉ PASA EN PRODUCCIÓN REAL (no en este ejemplo educativo):
+# - El artifact se subiría a AWS S3, Docker registry, o servidor SSH.
+# - Habría notificaciones a Slack/Discord/email.
+# - Habría rollback automático si el deploy falla.
+# - Habría smoke tests post-deploy para validar.
+# Aquí mantenemos lo simple: empaquetar y guardar.
+# ============================================================================
